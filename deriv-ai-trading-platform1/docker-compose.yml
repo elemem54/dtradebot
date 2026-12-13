@@ -1,0 +1,33 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres_strong_password
+      POSTGRES_DB: nexus_deriv_quant60
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d nexus_deriv_quant60"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  web:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgresql://postgres:postgres_strong_password@postgres:5432/nexus_deriv_quant60
+      DERIV_TOKEN_SECRET: ${DERIV_TOKEN_SECRET:-change_me_with_openssl_rand_hex_32_in_production}
+      DERIV_APP_ID: ${DERIV_APP_ID:-1089}
+      DERIV_WS_ENDPOINT: wss://ws.derivws.com/websockets/v3
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  pgdata:
